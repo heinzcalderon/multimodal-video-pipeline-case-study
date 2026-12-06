@@ -19,18 +19,38 @@ The pipeline is **stateless by design**: raw source videos (300–500 MB) and in
 
 ```mermaid
 flowchart TD
-    A[Multi-Strategy Discovery<br/>VIP Channels · Creator Queries · Trends · LLM Seeds] --> B[Zero-Token Pre-Filtering<br/>Duration · Language Metadata · Regex · Subscriber Floor]
-    B --> C[Audio Extraction + ASR<br/>FFmpeg 32k Mono + Whisper]
-    C --> D[Language Guardrail<br/>Reject non-EN/ES before LLM spend]
-    D --> E[Semantic Selection & Routing<br/>Claude Sonnet]
+    classDef ingest fill:#F8FAFC,stroke:#334155,stroke-width:1.5px,color:#0F172A
+    classDef guard fill:#EFF6FF,stroke:#0284C7,stroke-width:1.5px,color:#0F172A
+    classDef llm fill:#FFF7ED,stroke:#EA580C,stroke-width:1.5px,color:#0F172A
+    classDef render fill:#0F172A,stroke:#0F172A,stroke-width:1.5px,color:#FFFFFF
 
-    E -->|Reaction / Commentary| F1[Cascaded Facecam Vision<br/>OpenCV Local → Claude Vision Fallback]
-    E -->|Cutscene / Dialogue| F2[Center 9:16 Crop +<br/>Conditional EN→ES Translation]
-    E -->|Silent Gameplay| F3[Audio Word-Count Guardrail →<br/>LLM Script + ElevenLabs TTS + Whisper Sync]
+    A["1. Weighted Multi-Strategy Discovery<br/>VIP Channels · Creator Queries · YT Autocomplete · LLM Seeds"]:::ingest
+    B["2. Zero-Token Pre-Filtering<br/>Idempotency Log · Duration · Regex · *-orig Language Track · Sub Floor"]:::guard
+    C["3. Audio Extraction & ASR<br/>FFmpeg 32k Mono → Whisper Transcription"]:::ingest
+    D{"4. Post-ASR Language Gate<br/>EN or ES?"}:::guard
+    D_NO["Discard & Log ID<br/>(Zero LLM Spend)"]:::ingest
+    E["5. Semantic Selection & Router<br/>Claude Sonnet → Timestamps, Category, Hook"]:::llm
 
-    F1 --> G[Local Video Rendering<br/>FFmpeg 9:16 Full / Split-Screen + ASS Subtitles]
-    F2 --> G
-    F3 --> G
+    F1["Reaction Branch<br/>Conditional EN→ES Translation<br/>+ Cascaded Vision Crop"]:::llm
+    V1["OpenCV Local ($0)<br/>8-Frame Haar + Spatial Median<br/>+ Center-Exclusion Zone"]:::guard
+    V2["Claude Vision Fallback<br/>1 Midpoint Frame (JPEG)<br/>Normalized Bounding Box"]:::llm
 
-    G --> H[Human-in-the-Loop Gate<br/>Telegram Bot Delivery & Manual Publish]
-    H --> I[Stateless Cleanup<br/>Purge Raw MP4, Audio & Cache · Log Video ID]
+    F2["Cutscene Branch<br/>Conditional EN→ES Translation<br/>+ Center 9:16 Crop"]:::guard
+
+    F3["Silent Gameplay Branch<br/>Word-Count Guardrail (≤4 words)<br/>→ LLM Script + ElevenLabs TTS + Whisper Sync"]:::llm
+
+    G["6. Local Rendering & Typography<br/>ASS Subtitles (Char-Weighted Pop-In)<br/>FFmpeg libx264: 1080×1920 Full or Split (1280+640)"]:::render
+    H["7. Human-in-the-Loop Gate<br/>Telegram Bot Delivery → Manual Review & Publish"]:::guard
+    I["8. Stateless Cleanup<br/>Purge Raw MP4, Audio & Cache · Persist Video ID Only"]:::ingest
+
+    A --> B --> C --> D
+    D -->|No| D_NO
+    D -->|Yes| E
+    E -->|Reaction| F1
+    F1 --> V1
+    V1 -->|Detected| G
+    V1 -->|Miss| V2 --> G
+    E -->|Cutscene| F2 --> G
+    E -->|Silent| F3 --> G
+    G --> H --> I
+```
