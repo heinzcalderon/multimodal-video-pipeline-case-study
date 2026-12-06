@@ -18,41 +18,52 @@ Short-form content automation is surrounded by survivorship bias—claims of eff
 The pipeline is **stateless by design**: raw source videos (300–500 MB) and intermediate audio/transcription caches are purged immediately after Telegram delivery, retaining only processed source IDs to guarantee idempotency across runs.
 
 ```mermaid
-flowchart TD
-    classDef ingest fill:#F8FAFC,stroke:#334155,stroke-width:1.5px,color:#0F172A
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#FFFFFF', 'edgeLabelBackground': '#FFFFFF', 'lineColor': '#475569', 'textColor': '#0F172A', 'clusterBkg': '#F8FAFC', 'clusterBorder': '#CBD5E1'}}}%%
+flowchart TB
+    classDef ingest fill:#FFFFFF,stroke:#334155,stroke-width:1.5px,color:#0F172A
     classDef guard fill:#EFF6FF,stroke:#0284C7,stroke-width:1.5px,color:#0F172A
     classDef llm fill:#FFF7ED,stroke:#EA580C,stroke-width:1.5px,color:#0F172A
     classDef render fill:#0F172A,stroke:#0F172A,stroke-width:1.5px,color:#FFFFFF
+    classDef muted fill:#F1F5F9,stroke:#94A3B8,stroke-width:1.2px,color:#475569
 
-    A["1. Weighted Multi-Strategy Discovery<br/>VIP Channels · Creator Queries · YT Autocomplete · LLM Seeds"]:::ingest
-    B["2. Zero-Token Pre-Filtering<br/>Idempotency Log · Duration · Regex · *-orig Language Track · Sub Floor"]:::guard
-    C["3. Audio Extraction & ASR<br/>FFmpeg 32k Mono → Whisper Transcription"]:::ingest
-    D{"4. Post-ASR Language Gate<br/>EN or ES?"}:::guard
-    D_NO["Discard & Log ID<br/>(Zero LLM Spend)"]:::ingest
-    E["5. Semantic Selection & Router<br/>Claude Sonnet → Timestamps, Category, Hook"]:::llm
+    subgraph P1 ["Phase 1 — Discovery, Zero-Token Funnel & ASR"]
+        direction LR
+        A["1. Discovery<br/>VIP · Queries<br/>Trends · LLM"]:::ingest
+        B["2. Pre-Filtering<br/>Log · Duration · Regex<br/>*-orig Lang · Subs"]:::guard
+        C["3. Audio & ASR<br/>FFmpeg 32k Mono<br/>→ Whisper"]:::ingest
+        D{"4. EN / ES?"}:::guard
+        D0["Discard & Log ID<br/>($0 LLM)"]:::muted
 
-    F1["Reaction Branch<br/>Conditional EN→ES Translation<br/>+ Cascaded Vision Crop"]:::llm
-    V1["OpenCV Local ($0)<br/>8-Frame Haar + Spatial Median<br/>+ Center-Exclusion Zone"]:::guard
-    V2["Claude Vision Fallback<br/>1 Midpoint Frame (JPEG)<br/>Normalized Bounding Box"]:::llm
+        A --> B --> C --> D
+        D -->|No| D0
+    end
 
-    F2["Cutscene Branch<br/>Conditional EN→ES Translation<br/>+ Center 9:16 Crop"]:::guard
+    subgraph P2 ["Phase 2 — Semantic Routing & Cascaded Vision"]
+        direction TB
+        E["5. Claude Semantic Router<br/>Timestamps · Category · Hook"]:::llm
+        F1["Reaction Branch<br/>Conditional EN→ES"]:::llm
+        V1["OpenCV Local ($0)<br/>8-Frame Haar + Spatial Median<br/>+ Center-Exclusion Zone"]:::guard
+        V2["Claude Vision Fallback<br/>1 Midpoint Frame (JPEG)"]:::llm
+        F2["Cutscene Branch<br/>Conditional EN→ES<br/>+ Center 9:16 Crop"]:::guard
+        F3["Silent Gameplay Branch<br/>≤4 Words Guard → Script<br/>+ ElevenLabs TTS + Sync"]:::llm
 
-    F3["Silent Gameplay Branch<br/>Word-Count Guardrail (≤4 words)<br/>→ LLM Script + ElevenLabs TTS + Whisper Sync"]:::llm
+        E -->|Reaction| F1 --> V1
+        V1 -.->|On Miss| V2
+        E -->|Cutscene| F2
+        E -->|Silent| F3
+    end
 
-    G["6. Local Rendering & Typography<br/>ASS Subtitles (Char-Weighted Pop-In)<br/>FFmpeg libx264: 1080×1920 Full or Split (1280+640)"]:::render
-    H["7. Human-in-the-Loop Gate<br/>Telegram Bot Delivery → Manual Review & Publish"]:::guard
-    I["8. Stateless Cleanup<br/>Purge Raw MP4, Audio & Cache · Persist Video ID Only"]:::ingest
+    subgraph P3 ["Phase 3 — Local Render, HITL & Stateless Cleanup"]
+        direction LR
+        G["6. Local FFmpeg + ASS<br/>Char-Weighted Pop-In<br/>1080×1920 Full / Split"]:::render
+        H["7. HITL Gate<br/>Telegram Bot<br/>Manual Publish"]:::guard
+        I["8. Stateless Cleanup<br/>Purge MP4 & Cache<br/>Persist Video ID Only"]:::ingest
 
-    A --> B --> C --> D
-    D -->|No| D_NO
-    D -->|Yes| E
-    E -->|Reaction| F1
-    F1 --> V1
-    V1 -->|Detected| G
-    V1 -->|Miss| V2 --> G
-    E -->|Cutscene| F2 --> G
-    E -->|Silent| F3 --> G
-    G --> H --> I
+        G --> H --> I
+    end
+
+    P1 -->|"Pass (EN / ES)"| P2
+    P2 --> P3
 ```
 ### Key Architectural Trade-Offs
 
