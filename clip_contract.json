@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PipelineClipContract",
+  "description": "Interface contract between semantic selection, cascaded vision layout, and FFmpeg rendering.",
+  "type": "object",
+  "required": ["source_video_id", "start_time", "end_time", "category", "hook", "layout"],
+  "properties": {
+    "source_video_id": {
+      "type": "string",
+      "description": "Source video identifier logged for pipeline idempotency."
+    },
+    "start_time": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Clip start offset in seconds."
+    },
+    "end_time": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Clip end offset in seconds (duration constrained to 10-90s)."
+    },
+    "category": {
+      "type": "string",
+      "enum": ["reaction", "cutscene", "silent_gameplay"],
+      "description": "Routing branch determining translation, TTS narration, and vision strategy."
+    },
+    "hook": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Short Spanish editorial hook attached to HITL Telegram delivery."
+    },
+    "layout": {
+      "type": "object",
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["split", "full"]
+        },
+        "vision_provider": {
+          "type": "string",
+          "enum": ["opencv_local", "claude_vision_fallback", "none"]
+        },
+        "gameplay_crop": {
+          "type": "string",
+          "description": "FFmpeg crop expression for top 1080x1280 gameplay panel (split mode)."
+        },
+        "facecam_crop": {
+          "type": "string",
+          "description": "FFmpeg crop expression for bottom 1080x640 webcam panel (split mode)."
+        },
+        "full_crop": {
+          "type": "string",
+          "description": "FFmpeg 9:16 center crop expression (full mode)."
+        }
+      }
+    }
+  }
+}
