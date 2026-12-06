@@ -88,7 +88,7 @@ Metrics were extracted programmatically across all 55 clips published between **
 ![Cumulative Reach](docs/cumulative_reach.png)
 
 ![Platform Analytics Snapshot](docs/platform_analytics.png)
-*TikTok Studio account-level overview (2.2M total views, 34.8K profile views, $0.00 estimated rewards). The empirical study above strictly audits the N = 55 active clips extracted via yt-dlp on Dec 4 (1.78M views), excluding removed tests.*
+*TikTok Studio account-level overview (2.2M total views, 35K profile views, $0.00 estimated rewards). The empirical study above strictly audits the N = 55 active clips extracted via yt-dlp on Dec 4 (1.78M views), excluding removed tests.*
 
 <details>
 <summary>View raw platform output (OpenCV split-screen & ASS subtitle proof — Top 3 pinned clips)</summary>
