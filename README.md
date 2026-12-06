@@ -87,7 +87,12 @@ Metrics were extracted programmatically across all 55 clips published between **
 
 ![Cumulative Reach](docs/cumulative_reach.png)
 
-![Top 3 Pinned Outliers in Production](docs/pinned_proof.png)
+<details>
+<summary>View raw platform output (OpenCV split-screen & ASS subtitle proof — Top 3 pinned clips)</summary>
+
+![Top 3 Pinned Clips Progression](docs/pinned_proof.png)
+
+</details>
 
 ### Non-i.i.d. Dynamics: The 12-Hour Post-Viral "Halo Effect"
 
