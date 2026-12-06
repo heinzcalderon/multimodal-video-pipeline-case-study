@@ -87,6 +87,8 @@ Metrics were extracted programmatically across all 55 clips published between **
 
 ![Cumulative Reach](docs/cumulative_reach.png)
 
+![Top 3 Pinned Outliers in Production](docs/pinned_proof.png)
+
 ### Non-i.i.d. Dynamics: The 12-Hour Post-Viral "Halo Effect"
 
 A critical pitfall when evaluating social-media pipelines is treating clip outcomes as independent and identically distributed (i.i.d.). In production, $\log_{10}(\text{views})$ exhibits clear positive serial autocorrelation (**lag-1: $r_1 = 0.272$**, **lag-2: $r_2 = 0.358$**).
